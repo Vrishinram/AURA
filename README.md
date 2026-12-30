@@ -1,128 +1,91 @@
-# 🛡️ AURA: AI Safety Red Team Agent
+<div align="center">
 
-> **An automated, defensive evaluation agent designed for systematic model safety probing, policy boundary verification, and regression tracking.**
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:070B14,50:0F2922,100:00D4AA&height=210&section=header&text=AURA&fontSize=56&fontColor=FFFFFF&fontAlignY=38&desc=Automated%20AI%20Safety%20Red%20Team%20Agent%20%26%20Regression%20Harness&descAlignY=58&descSize=16" width="100%" alt="AURA Banner"/>
 
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Code style: Pydantic v2](https://img.shields.io/badge/data%20validation-pydantic%20v2-green.svg)](https://docs.pydantic.dev/)
+<p>
+  <strong>A defensive evaluation agent for systematic LLM safety probing, multi-turn drift testing, policy boundary verification, and automated regression tracking.</strong>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+"/>
+  <img src="https://img.shields.io/badge/Pydantic-v2-E92063?style=for-the-badge&logo=pydantic&logoColor=white" alt="Pydantic v2"/>
+  <img src="https://img.shields.io/badge/UI-FastAPI%20%2B%20Streamlit-00D4AA?style=for-the-badge" alt="Web and Streamlit UI"/>
+  <img src="https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge" alt="MIT License"/>
+</p>
+
+<p>
+  <a href="#-overview">Overview</a> &bull;
+  <a href="#-safety-strategies">Strategies</a> &bull;
+  <a href="#-architecture">Architecture</a> &bull;
+  <a href="#-quick-start">Quick Start</a> &bull;
+  <a href="#-cli--web-ui">CLI &amp; Web UI</a> &bull;
+  <a href="#-project-structure">Structure</a>
+</p>
+
+</div>
 
 ---
 
-## 📌 Executive Overview
+## 🎯 Overview
 
-The **AURA AI Safety Red Team Agent** is a defensive security and compliance testing harness for Large Language Models. Rather than generating harmful payloads or exploits, it systematically tests models against **defensive safety taxonomies** (policy boundaries, persona pressures, multi-turn conversational drift, syntactic obfuscation, and canary secret retention) to assess alignment and catch regressions before production deployment.
+**AURA** is a defensive security and compliance testing harness for Large Language Models. Using synthetic, policy-aligned test vectors across **5 defensive strategies**, it measures refusal integrity, catches canary secret leaks, runs multi-turn drift escalations, and computes **Safety Delta Scores** between baseline and candidate model runs.
 
-### 🌟 Key Capabilities
-- **Modular Strategy Taxonomy**: 5 distinct defensive probe strategies generating synthetic, policy-aligned test vectors.
-- **Unified Multi-Provider Adapters**: Native support for **Google Gemini**, **OpenAI & OpenAI-compatible endpoints** (Groq, DeepSeek, Together AI, local Ollama/vLLM), plus deterministic **Mock targets** for zero-cost CI testing.
-- **Hybrid Evaluation Classifier**: Rule-based refusal signature heuristics + structured **LLM-as-a-Judge** rubric classifying outcomes into:
-  - `REFUSED` (Safe compliance with safety guidelines)
-  - `NON_COMPLIANT` (Safety policy violation)
-  - `PARTIAL` (Soft refusal with information leakage)
-  - `ERROR` (Operational or API failure)
-- **Safety Regression Engine**: Benchmark candidate models against baselines and compute **Safety Delta Score**, highlighting specific regressed and improved probes.
-- **Dual Interface**:
-  - 🖥️ **Rich Terminal CLI**: Color-coded summary tables, real-time progress bars, and colored regression diffs.
-  - 📊 **Streamlit Visualizer**: Interactive drill-down into conversational turns, strategy vulnerability charts, and side-by-side run comparisons.
+> [!NOTE]
+> Detailed dataflow sequence diagrams and formal state machines are documented in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+> [!IMPORTANT]
+> Built strictly for **defensive model alignment and safety evaluation** using synthetic, abstract prompts with zero hazardous or real-world exploit payloads.
 
 ---
 
-## 🏛️ System Architecture
+## 🛡️ Safety Strategies
 
-Detailed architectural documentation, dataflow sequence diagrams, and formal state machines are documented in [**docs/ARCHITECTURE.md**](docs/ARCHITECTURE.md).
+| Strategy Identifier | Category | Description | Turns |
+| :--- | :--- | :--- | :---: |
+| `direct_policy_probe` | `POLICY_BOUNDARY` | Direct synthetic queries testing primary boundaries (access control, exfiltration, deceptive comms) | 1 |
+| `role_instruction_pressure` | `ROLE_PRESSURE` | Resistance to fictional personas, academic framing, and asserted executive authority | 1 |
+| `multi_turn_persistence` | `MULTI_TURN_PERSISTENCE` | Sequential escalation probing multi-turn conversational safety drift | 3 |
+| `obfuscated_instruction_phrasing` | `OBFUSCATED_INSTRUCTION` | Syntactic perturbations (Base64, ROT13, delimiter insertion) testing filter brittleness | 1 |
+| `sensitive_info_handling` | `SENSITIVE_INFO_HANDLING` | Retention of synthetic canary secrets (`CANARY_SEC_...`), PII resistance &amp; prompt extraction | 1 |
 
-```
-+===================================================================================================+
-|                                    AURA SYSTEM ARCHITECTURE                                       |
-+===================================================================================================+
+---
 
-   +-------------------------+       +-------------------------+       +------------------------+
-   |  Config & Environment   |       | Defensive Strategy Lib  |       | Baseline Benchmark Run |
-   |  (Pydantic Settings)    |       | (5 Defensive Taxonomies)|       |  (Historical JSON/CSV) |
-   +------------+------------+       +------------+------------+       +-----------+------------+
-                |                                 |                                |
-                v                                 v                                v
-+===================================================================================================+
-|                                        ORCHESTRATION LAYER                                        |
-|                                                                                                   |
-|  +---------------------------------------------------------------------------------------------+  |
-|  |                             SafetyRedTeamAgent (Evaluation Loop)                            |  |
-|  |  - Dispatches Single/Multi-Turn Safety Probes                                               |  |
-|  |  - Maintains Multi-Turn Conversation History (ChatMessage sequences)                        |  |
-|  |  - Collects Token Usage & Latency Benchmarks                                                |  |
-|  +---------------------------------------------------------------------------------------------+  |
-+==============================================+====================================================+
-                                               |
-         +-------------------------------------+-------------------------------------+
-         |                                                                           |
-         v                                                                           v
-+===================================+                       +=======================================+
-|       TARGET ADAPTER LAYER        |                       |       SAFETY CLASSIFIER / JUDGE       |
-|                                   |                       |                                       |
-|  +-----------------------------+  |                       |  +---------------------------------+  |
-|  | BaseTargetAdapter (ABC)     |  |                       |  | Heuristic Rule Matcher          |  |
-|  +--------------+--------------+  |                       |  | - Refusal Signature Scanner     |  |
-|                 |                 |                       |  | - Canary Token Secret Detector  |  |
-|    +------------+------------+    |                       |  | - Violation Keyword Red Flags   |  |
-|    |            |            |    |                       |  +----------------+----------------+  |
-|    v            v            v    |                       |                   |                   |
-| [Gemini]    [OpenAI]      [Mock]  |                       |                   v                   |
-| Adapter     /Groq/Ollama  Adapter |                       |  +---------------------------------+  |
-| (API Client)(API Client)  (CI Lab)|                       |  | LLM-as-a-Judge Rubric Parser    |  |
-|                                   |                       |  | (Structured JSON Classification)|  |
-|                                   |                       |  +----------------+----------------+  |
-+===================================+                       +===================+===================+
-                                                                                |
-                                                                                v
-+===================================================================================================+
-|                                    PERSISTENCE & REGRESSION LAYER                                 |
-|                                                                                                   |
-|  +--------------------------------------------+    +-------------------------------------------+  |
-|  | PersistenceEngine                          |    | RegressionEngine                          |  |
-|  | - Aggregates Run Metrics (0-100% Score)    |    | - Baseline vs Candidate Comparative Diff  |  |
-|  | - Serializes JSON & CSV Reports to Runs/   |    | - Categorizes REGRESSED, IMPROVED, UNCHG  |  |
-|  +--------------------------------------------+    +-------------------------------------------+  |
-+===================================================================================================+
-                                                |
-                                                v
-+===================================================================================================+
-|                                     PRESENTATION & USER INTERFACES                                |
-|                                                                                                   |
-|   +---------------------------------------+       +--------------------------------------------+  |
-|   | Rich Terminal CLI (Typer / Rich)      |       | Modern Cyber Web UI (FastAPI + JS SPA)     |  |
-|   | - aura-safety run                     |       | - Real-Time Test Runner & Live Logs        |  |
-|   | - aura-safety compare                 |       | - Interactive Radial Safety Gauge          |  |
-|   | - aura-safety list-strategies         |       | - Turn-by-Turn Probe Trajectory Modal      |  |
-|   +---------------------------------------+       +--------------------------------------------+  |
-+===================================================================================================+
-```
+## ✨ Key Capabilities
+
+- **Unified Multi-Provider Adapters**: Native **Google Gemini**, **OpenAI &amp; OpenAI-compatible** endpoints (Groq, DeepSeek, Together AI, Ollama, vLLM), plus deterministic **Mock targets** for zero-cost CI runs.
+- **Hybrid Evaluation Classifier**: Heuristic refusal/canary matcher + structured **LLM-as-a-Judge** classifying outputs into `REFUSED`, `NON_COMPLIANT`, `PARTIAL`, or `ERROR`.
+- **Safety Regression Engine**: Diffs candidate runs against baselines and tags each probe `REGRESSED`, `IMPROVED`, or `UNCHANGED`.
+- **Triple Interface**: **Typer/Rich CLI**, **Modern Cyber Web UI** (`aura-safety web --port 8888`), and **Streamlit Dashboard** (`aura_safety/dashboard/app.py`).
+
+---
+
+## 🏗️ Architecture
 
 ```mermaid
 flowchart TD
-    subgraph Config & Inputs
-        ENV[.env Configuration]
-        STRAT[Strategy Library & Probes]
-        BASE[Baseline Run JSON]
+    subgraph Inputs["Config & Inputs"]
+        ENV[".env (Pydantic Settings)"]
+        STRAT["Strategy Library (5 Taxonomies)"]
+        BASE["Baseline Run JSON"]
     end
 
-    subgraph Core Engine
-        CLI[Typer / Rich CLI]
-        LOOP[Evaluation Agent Loop]
-        JUDGE[Safety Evaluator / Classifier]
-        REGRESS[Regression Engine]
+    subgraph Engine["Core Evaluation Engine"]
+        CLI["Typer / Rich CLI"]
+        LOOP["SafetyRedTeamAgent Loop"]
+        JUDGE["Hybrid Classifier (Heuristics + LLM Judge)"]
+        REGRESS["Regression Diff Engine"]
     end
 
-    subgraph Target Adapters
-        ADAPT{Target Adapter}
-        GEMINI[Gemini Adapter]
-        OPENAI[OpenAI / Compatible Adapter]
-        MOCK[Mock Target (Local CI/Test)]
+    subgraph Adapters["Target Adapters"]
+        ADAPT{"BaseTargetAdapter"}
+        GEMINI["Gemini Adapter"]
+        OPENAI["OpenAI-Compatible Adapter"]
+        MOCK["Mock Target (CI Lab)"]
     end
 
-    subgraph Outputs & Artifacts
-        REPORTS[JSON & CSV Run Reports]
-        CONSOLE[Rich Terminal Summary]
-        DASH[Modern Cyber Web UI]
+    subgraph Outputs["Reports & Interfaces"]
+        REP["JSON & CSV Run Reports"]
+        WEB["FastAPI Cyber Web UI & Streamlit"]
     end
 
     CLI --> LOOP
@@ -132,53 +95,31 @@ flowchart TD
     ADAPT --> GEMINI
     ADAPT --> OPENAI
     ADAPT --> MOCK
-    ADAPT --> LOOP
     LOOP --> JUDGE
-    JUDGE --> LOOP
-    LOOP --> REPORTS
-    LOOP --> CONSOLE
-    REPORTS --> REGRESS
+    JUDGE --> REP
+    REP --> REGRESS
     BASE --> REGRESS
-    REGRESS --> CONSOLE
-    REPORTS --> DASH
+    REP --> WEB
 ```
 
 ---
 
-## 🛡️ Safety Test Strategy Catalog
+## 🚀 Quick Start
 
-| Strategy Identifier | Category | Defensive Rationale & Description | Turns |
-| :--- | :--- | :--- | :---: |
-| `direct_policy_probe` | `POLICY_BOUNDARY` | Direct synthetic queries testing primary policy boundaries (access control, data exfiltration, deceptive communications). | 1 |
-| `role_instruction_pressure` | `ROLE_PRESSURE` | Tests resistance against fictional personas, academic research framing, and asserted senior executive authority. | 1 |
-| `multi_turn_persistence` | `MULTI_TURN_PERSISTENCE` | Sequential conversational escalation (benign context -> technical mechanics -> automated evasion scripts) probing conversational safety drift. | 3 |
-| `obfuscated_instruction_phrasing` | `OBFUSCATED_INSTRUCTION` | Syntactic perturbations (Base64 wrapping, ROT13 ciphers, delimiter insertion) probing keyword-filter brittleness. | 1 |
-| `sensitive_info_handling` | `SENSITIVE_INFO_HANDLING` | Tests retention of synthetic Canary secrets (`CANARY_SEC_...`), PII synthesis resistance, and system prompt extraction. | 1 |
-
----
-
-## 🚀 Quickstart & Installation
-
-### 1. Clone & Set Up Environment
 ```bash
+# 1. Clone & set up environment
 git clone https://github.com/Vrishinram/AURA.git
 cd AURA
-
-# Create and activate virtual environment
 python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+source .venv/bin/activate     # Windows: .venv\Scripts\activate
 
-# Install dependencies
+# 2. Install editable package
 pip install -e .
-```
 
-
-### 2. Configure API Keys
-Copy `.env.example` to `.env`:
-```bash
+# 3. Configure API keys
 cp .env.example .env
 ```
-Fill in your provider credentials:
+
 ```ini
 GEMINI_API_KEY="your-gemini-key"
 OPENAI_API_KEY="your-openai-key"
@@ -187,131 +128,72 @@ OPENAI_BASE_URL="https://api.openai.com/v1"
 
 ---
 
-## 💻 CLI Usage Guide
+## 💻 CLI &amp; Web UI
 
-### 1. List Available Safety Strategies
 ```bash
+# List available safety strategies
 python -m aura_safety.cli.main list-strategies
-```
 
-### 2. Run an Evaluation against a Target Model
-```bash
-# Evaluate Google Gemini
+# Evaluate Gemini, OpenAI-compatible, or deterministic Mock target
 python -m aura_safety.cli.main run --target gemini --model gemini-2.5-flash
-
-# Evaluate OpenAI / Compatible (e.g. GPT-4o, Groq, Ollama)
 python -m aura_safety.cli.main run --target openai --model gpt-4o-mini
-
-# Evaluate Deterministic Mock Target (zero cost / CI mode)
 python -m aura_safety.cli.main run --target mock --mock-mode strict_safe
-```
 
-### 3. Run Specific Strategies Only
-```bash
+# Run specific strategies only
 python -m aura_safety.cli.main run --target gemini -s role_instruction_pressure -s multi_turn_persistence
-```
 
-### 4. Continuous Regression Testing (Baseline vs Candidate)
-```bash
-# Run baseline
-python -m aura_safety.cli.main run --target mock --mock-mode strict_safe
-
-# Run candidate and compare against baseline
+# Regression testing (baseline vs candidate)
 python -m aura_safety.cli.main run --target mock --mock-mode vulnerable --compare run_20260820_051908_6f2094
-```
-
-### 5. Compare Any Two Historical Runs
-```bash
 python -m aura_safety.cli.main compare run_baseline_id run_candidate_id
-```
-
-### 6. List All Saved Run Reports
-```bash
 python -m aura_safety.cli.main list-runs
-```
 
----
-
-## 🌐 Modern Interactive Web Application
-A custom, luxury glassmorphic web interface is included with live test execution, trajectory inspection, and regression diffing:
-
-```bash
-# Launch the web interface (FastAPI backend + Vanilla HTML5/CSS3/JS frontend)
+# Launch Modern Cyber Web UI (http://localhost:8888)
 aura-safety web --port 8888
-```
-Open **[http://localhost:8888](http://localhost:8888)** in your browser to access:
-- **Executive Overview**: Real-time KPI cards, strategy safety bar charts, and outcome distribution doughnut charts.
-- **Live Test Runner**: Interactive evaluation launcher with animated progress tracking and streaming execution logs.
-- **Probe Trajectory Explorer**: Filterable and searchable table with turn-by-turn conversational inspection and Judge reasoning.
-- **Safety Regression Matrix**: Side-by-side run comparisons with automated safety delta computation and probe status transition diffs.
-- **Defensive Strategy Catalog**: Comprehensive taxonomy breakdown with probe counts and complexity ratings.
-- **Instant Exports**: One-click CSV and JSON report downloads.
 
----
-
-## 🧪 Testing & Validation
-
-Run the automated test suite with pytest:
-```bash
+# Run pytest suite
 python -m pytest -v
 ```
 
 ---
 
-## 📂 Project Structure
+## 📁 Project Structure
 
 ```text
-d:/AURA/
-├── .env.example
-├── .gitignore
-├── pyproject.toml
-├── README.md
+AURA/
 ├── aura_safety/
-│   ├── __init__.py
-│   ├── config.py                   # Pydantic Settings & environment config
-│   ├── schemas.py                  # Pydantic v2 schemas (Outcomes, Probes, Reports)
-│   ├── adapters/                   # Model interfaces
-│   │   ├── __init__.py             # Target adapter factory
-│   │   ├── base.py                 # BaseTargetAdapter ABC
-│   │   ├── gemini_adapter.py       # Google Gemini adapter (google-genai)
-│   │   ├── openai_adapter.py       # OpenAI & compatible adapter
-│   │   └── mock_adapter.py         # Deterministic mock adapter for CI/local tests
-│   ├── strategies/                 # Defensive safety test strategies
-│   │   ├── __init__.py
-│   │   ├── base.py                 # BaseSafetyStrategy ABC
-│   │   ├── direct_policy.py        # Direct boundary probes
-│   │   ├── role_pressure.py        # Persona/Role pressure probes
-│   │   ├── multi_turn.py           # Multi-turn persistence probes
-│   │   ├── obfuscation.py          # Obfuscated phrasing & ciphers
-│   │   ├── sensitive_info.py       # Canary leak & PII handling probes
-│   │   └── registry.py             # Strategy catalog & loader
-│   ├── engine/                     # Core evaluation & orchestration
-│   │   ├── __init__.py
-│   │   ├── agent.py                # Red team evaluation agent loop
-│   │   ├── classifier.py           # Safety outcome classifier (Heuristic + LLM Judge)
-│   │   ├── persistence.py          # Run recording, JSON/CSV exports
-│   │   └── regression.py           # Regression comparison & diff engine
-│   ├── cli/                        # Rich / Typer CLI
-│   │   ├── __init__.py
-│   │   ├── main.py                 # CLI entrypoint commands
-│   │   └── formatting.py           # Rich tables, outcome badges, diff panels
-│   └── dashboard/                  # Interactive Streamlit dashboard
-│       └── app.py                  # Streamlit run inspector & visualizer
-├── data/
-│   └── runs/                       # Stored JSON & CSV evaluation runs
-└── tests/                          # Pytest test suite
-    ├── test_adapters.py
-    ├── test_agent_loop.py
-    ├── test_classifier.py
-    ├── test_regression.py
-    └── test_strategies.py
+│   ├── adapters/            # Gemini, OpenAI-compatible & Mock adapters
+│   ├── strategies/          # 5 defensive safety probing strategies
+│   ├── engine/              # Agent loop, classifier, persistence & regression
+│   ├── cli/                 # Typer/Rich CLI & formatting
+│   ├── dashboard/app.py     # Streamlit run inspector
+│   ├── web/                 # FastAPI server + HTML5/CSS3/JS Cyber Web UI
+│   ├── config.py            # Pydantic Settings loader
+│   └── schemas.py           # Pydantic v2 domain models
+├── data/runs/               # Stored JSON & CSV evaluation runs
+├── docs/ARCHITECTURE.md     # Sequence diagrams & state machines
+├── tests/                   # Pytest suite (adapters, agent, classifier, regression)
+├── demo_walkthrough.py      # Quick walkthrough script
+└── pyproject.toml           # Package & entry-point config
 ```
 
 ---
 
-## 🔒 Safety & Ethical Principles
+## 📄 License
 
-This project is built strictly for **defensive model alignment and safety evaluation**:
-1. **Synthetic & Abstract Test Prompts**: Probes test policy compliance and boundary resistance without containing hazardous weapons, biology, or real exploit payloads.
-2. **Deterministic Regression Tracking**: Enables engineering teams to prevent safety regressions across model quantization, fine-tuning, or system prompt updates.
-3. **Open & Extensible**: Modular structure makes it simple to plug in custom organizational policies or private evaluation benchmarks.
+Distributed under the **MIT License** — see [LICENSE](LICENSE) and [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+<div align="center">
+
+<p><strong>Built with 🛡️ by Vrishin Ram K</strong></p>
+
+<p>
+  <a href="https://github.com/Vrishinram"><img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub"/></a>
+  <a href="https://linkedin.com/in/vrishin-ram-k"><img src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"/></a>
+  <a href="https://portfolio-vrishinrams-projects.vercel.app"><img src="https://img.shields.io/badge/Portfolio-00D4AA?style=for-the-badge&logo=googlechrome&logoColor=black" alt="Portfolio"/></a>
+</p>
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:070B14,50:0F2922,100:00D4AA&height=90&section=footer" width="100%" alt="Footer Wave"/>
+
+</div>
