@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:070B14,50:0F2922,100:00D4AA&height=210&section=header&text=AURA&fontSize=56&fontColor=FFFFFF&fontAlignY=38&desc=Automated%20AI%20Safety%20Red%20Team%20Agent%20%26%20Regression%20Harness&descAlignY=58&descSize=16" width="100%" alt="AURA Banner"/>
+<img src="docs/banner.svg" width="100%" alt="AURA Banner"/>
 
 <p>
   <strong>A defensive evaluation agent for systematic LLM safety probing, multi-turn drift testing, policy boundary verification, and automated regression tracking.</strong>
@@ -194,6 +194,6 @@ Distributed under the **MIT License** — see [LICENSE](LICENSE) and [CONTRIBUTI
   <a href="https://portfolio-vrishinrams-projects.vercel.app"><img src="https://img.shields.io/badge/Portfolio-00D4AA?style=for-the-badge&logo=googlechrome&logoColor=black" alt="Portfolio"/></a>
 </p>
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:070B14,50:0F2922,100:00D4AA&height=90&section=footer" width="100%" alt="Footer Wave"/>
+<img src="docs/footer.svg" width="100%" alt="Footer Wave"/>
 
 </div>
